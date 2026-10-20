@@ -1,4 +1,18 @@
-import type { MediaFormat, MediaType, QualityPreset } from './download-job'
+export type MediaFormat = 'mp4' | 'mkv' | 'webm' | 'mp3' | 'm4a' | 'flac' | 'opus'
+
+export type QualityPreset =
+  | 'best'
+  | '2160p'
+  | '1440p'
+  | '1080p'
+  | '720p'
+  | '480p'
+  | '360p'
+  | '320kbps'
+  | '256kbps'
+  | '128kbps'
+
+export type MediaType = 'video' | 'audio'
 
 export type CollisionPolicy = 'rename' | 'overwrite' | 'skip'
 

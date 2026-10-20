@@ -14,15 +14,13 @@ import { Button } from '@/components/common/Button'
 import { Badge } from '@/components/common/Badge'
 import type { AnalysisResult } from '@/services/contracts/source-adapter'
 import { isPlaylistAnalysisResult } from '@/services/contracts/source-adapter'
-import type {
-  DownloadJob,
-  MediaFormat,
-  QualityPreset,
-} from '@/domain/models/download-job'
+import type { DownloadJob } from '@/domain/models/download-job'
 import type { PlaylistJob } from '@/domain/models/playlist-job'
 import {
   DEFAULT_DOWNLOAD_OPTIONS,
   type DownloadOptions,
+  type MediaFormat,
+  type QualityPreset,
 } from '@/domain/models/download-options'
 import { formatBytes, formatDuration } from '@/utils/formatters'
 import { services } from '@/services/service-container'

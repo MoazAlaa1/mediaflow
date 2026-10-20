@@ -16,8 +16,7 @@ import { useUIStore } from '@/state/ui-store'
 import { services } from '@/services/service-container'
 import { Button } from '@/components/common/Button'
 import { cn } from '@/utils/cn'
-import type { MediaFormat, QualityPreset } from '@/domain/models/download-job'
-import type { CollisionPolicy } from '@/domain/models/download-options'
+import type { CollisionPolicy, MediaFormat, QualityPreset } from '@/domain/models/download-options'
 
 export const SettingsView: React.FC = () => {
   const settings = useSettingsStore((state) => state.settings)

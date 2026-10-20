@@ -2,8 +2,8 @@ import { create } from 'zustand'
 import type {
   DownloadJob,
   DownloadStatus,
-  MediaType,
 } from '@/domain/models/download-job'
+import type { MediaType } from '@/domain/models/download-options'
 import type { PlaylistJob } from '@/domain/models/playlist-job'
 import { services } from '@/services/service-container'
 import { useSettingsStore } from './settings-store'

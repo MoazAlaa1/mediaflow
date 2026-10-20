@@ -1,4 +1,4 @@
-import type { DownloadOptions } from './download-options'
+import type { DownloadOptions, MediaFormat, QualityPreset } from './download-options'
 import type { StructuredError } from './errors'
 
 export type DownloadStatus =
@@ -9,22 +9,6 @@ export type DownloadStatus =
   | 'completed'
   | 'failed'
   | 'canceled'
-
-export type MediaFormat = 'mp4' | 'mkv' | 'webm' | 'mp3' | 'm4a' | 'flac' | 'opus'
-
-export type QualityPreset =
-  | 'best'
-  | '2160p'
-  | '1440p'
-  | '1080p'
-  | '720p'
-  | '480p'
-  | '360p'
-  | '320kbps'
-  | '256kbps'
-  | '128kbps'
-
-export type MediaType = 'video' | 'audio'
 
 export interface MediaFormatOption {
   format: MediaFormat
