@@ -1,3 +1,6 @@
+import type { DownloadOptions } from './download-options'
+import type { StructuredError } from './errors'
+
 export type DownloadStatus =
   | 'queued'
   | 'analyzing'
@@ -64,10 +67,10 @@ export interface DownloadJob {
   id: string
   url: string
   metadata: VideoMetadata
-  options: import('./download-options').DownloadOptions
+  options: DownloadOptions
   status: DownloadStatus
   progress: DownloadProgress
-  error: import('./errors').StructuredError | null
+  error: StructuredError | null
   createdAt: string
   startedAt: string | null
   completedAt: string | null
