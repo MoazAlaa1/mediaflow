@@ -1,5 +1,5 @@
-import type { DownloadOptions } from './download-options'
-import type { DownloadProgress, DownloadStatus } from './download-job'
+import type { DownloadOptions } from '@/domain/models/download-options'
+import type { DownloadProgress, DownloadStatus } from '@/domain/models/download-job'
 
 export interface PlaylistItem {
   id: string

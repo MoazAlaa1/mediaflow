@@ -1,5 +1,5 @@
-import type { DownloadOptions, MediaFormat, QualityPreset } from './download-options'
-import type { StructuredError } from './errors'
+import type { DownloadOptions, MediaFormat, QualityPreset } from '@/domain/models/download-options'
+import type { StructuredError } from '@/domain/models/errors'
 
 export type DownloadStatus =
   | 'queued'
