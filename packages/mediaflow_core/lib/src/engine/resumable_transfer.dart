@@ -50,6 +50,21 @@ class TransferConfig {
   final Duration maxNetworkBackoff;
   final Duration progressInterval;
   final String userAgent;
+
+  TransferConfig copyWith({int? connections, Duration? stallTimeout}) => TransferConfig(
+        connections: connections ?? this.connections,
+        chunkSize: chunkSize,
+        minSegmentSize: minSegmentSize,
+        connectTimeout: connectTimeout,
+        stallTimeout: stallTimeout ?? this.stallTimeout,
+        maxRetries: maxRetries,
+        maxLinkRefreshes: maxLinkRefreshes,
+        baseBackoff: baseBackoff,
+        maxBackoff: maxBackoff,
+        maxNetworkBackoff: maxNetworkBackoff,
+        progressInterval: progressInterval,
+        userAgent: userAgent,
+      );
 }
 
 enum TransferPhase { probing, refreshingLink, downloading, waitingForNetwork, retrying, merging, completed }
@@ -138,7 +153,9 @@ class ResumableTransfer {
 
   Uri get url => _url;
   bool get isRunning => _running;
-  int get receivedBytes => _segmentReceived.fold(0, (a, b) => a + b);
+  int get receivedBytes => state.completed && state.totalBytes != null
+      ? state.totalBytes!
+      : _segmentReceived.fold(0, (a, b) => a + b);
 
   /// Stops the transfer and keeps the downloaded parts. [run] throws [TransferStoppedException].
   void pause() => _stop(StopReason.paused);

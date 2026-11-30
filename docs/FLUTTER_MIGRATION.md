@@ -21,7 +21,7 @@ Every download must survive network drops, app crashes, expired stream links and
 ## Steps (one or two per session, each ends in a commit)
 1. [x] Snapshot React work, write this plan, install Dart SDK.
 2. [x] Core: task model, resumable segmented engine, JSON task store, tests (local HTTP server with drops, 200-fallback, expiry refresh, validator change).
-3. [ ] Core: queue manager (concurrency, fair playlist scheduling, auto-retry, crash recovery, network wait), settings, filename template/sanitizer, URL classifier; tests.
+3. [x] Core: queue manager (concurrency, fair playlist scheduling, auto-retry, crash recovery, network wait), settings, filename template/sanitizer, URL classifier; tests.
 4. [ ] Core: YouTube resolver (video/shorts/playlist, formats, URL refresh), generic HTTP adapter, ffmpeg merge service; tests.
 5. [ ] Flutter app: Riverpod state, Material 3 theme (light/dark), responsive shell (sidebar desktop / bottom nav mobile), pages: Home/Analyze, Downloads, Completed, Settings, About.
 6. [ ] Platform: connectivity-triggered resume, notifications, Android foreground service, folder picker, open file/folder; GitHub Actions builds (Windows, Android, Linux, macOS, iOS unsigned).
