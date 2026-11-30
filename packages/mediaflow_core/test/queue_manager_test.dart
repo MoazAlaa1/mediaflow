@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import 'support/fake_media_server.dart';
+import 'support/temp_dir.dart';
 
 const _size = 1024 * 1024;
 
@@ -59,15 +60,7 @@ void main() {
       await queue.dispose();
     }
     queues.clear();
-    // Windows may briefly keep just-replaced files pending deletion (e.g. while scanned).
-    for (var attempt = 1;; attempt++) {
-      try {
-        return await dir.delete(recursive: true);
-      } on FileSystemException {
-        if (attempt == 5) rethrow;
-        await Future<void>.delayed(Duration(milliseconds: 50 * attempt));
-      }
-    }
+    await deleteTempDir(dir);
   });
 
   QueueManager makeQueue(TaskRunner runner, {AppSettings settings = const AppSettings(), HttpClient? client}) {
@@ -84,14 +77,16 @@ void main() {
     return queue;
   }
 
-  DownloadRequest request(String title, {String? group}) =>
-      DownloadRequest(url: 'https://example.com/$title', title: title, savePath: p.join(dir.path, '$title.mp4'), groupId: group);
+  DownloadRequest request(String title, {String? group}) => DownloadRequest(
+      url: 'https://example.com/$title', title: title, savePath: p.join(dir.path, '$title.mp4'), groupId: group);
 
   group('scheduling', () {
     test('never runs more tasks than the concurrency limit', () async {
       final runner = ControlledRunner();
       final queue = makeQueue(runner.call, settings: const AppSettings(maxConcurrentDownloads: 2));
-      await queue.addAll([for (final t in ['a', 'b', 'c', 'd']) request(t)]);
+      await queue.addAll([
+        for (final t in ['a', 'b', 'c', 'd']) request(t)
+      ]);
       await settle();
       expect(runner.started, ['a', 'b']);
 
@@ -280,7 +275,10 @@ void main() {
           ),
         },
       );
-      await File(storePath).writeAsString(jsonEncode({'version': 1, 'tasks': [crashed.toJson()]}));
+      await File(storePath).writeAsString(jsonEncode({
+        'version': 1,
+        'tasks': [crashed.toJson()]
+      }));
 
       server.chunkDelay = null;
       final queue = makeQueue(download, settings: oneConnection);

@@ -7,8 +7,7 @@ import 'download_exceptions.dart';
 import 'speed_meter.dart';
 import 'transfer_state.dart';
 
-const defaultUserAgent =
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
+const defaultUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
     'Chrome/131.0 Safari/537.36';
 
 class TransferConfig {
@@ -84,8 +83,7 @@ class TransferProgress {
   final int? totalBytes;
   final double bytesPerSecond;
 
-  double? get fraction =>
-      totalBytes == null || totalBytes == 0 ? null : (receivedBytes / totalBytes!).clamp(0, 1);
+  double? get fraction => totalBytes == null || totalBytes == 0 ? null : (receivedBytes / totalBytes!).clamp(0, 1);
 
   Duration? get eta {
     if (totalBytes == null || bytesPerSecond <= 0) return null;
@@ -153,9 +151,8 @@ class ResumableTransfer {
 
   Uri get url => _url;
   bool get isRunning => _running;
-  int get receivedBytes => state.completed && state.totalBytes != null
-      ? state.totalBytes!
-      : _segmentReceived.fold(0, (a, b) => a + b);
+  int get receivedBytes =>
+      state.completed && state.totalBytes != null ? state.totalBytes! : _segmentReceived.fold(0, (a, b) => a + b);
 
   /// Stops the transfer and keeps the downloaded parts. [run] throws [TransferStoppedException].
   void pause() => _stop(StopReason.paused);
@@ -190,9 +187,7 @@ class ResumableTransfer {
           ..idleTimeout = const Duration(seconds: 15)
           ..autoUncompress = false
           ..userAgent = config.userAgent);
-    final ticker = onProgress == null
-        ? null
-        : Timer.periodic(config.progressInterval, (_) => _emitProgress());
+    final ticker = onProgress == null ? null : Timer.periodic(config.progressInterval, (_) => _emitProgress());
     try {
       await _runLoop();
     } on TransferStoppedException catch (e) {

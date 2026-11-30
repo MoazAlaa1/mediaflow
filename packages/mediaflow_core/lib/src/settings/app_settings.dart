@@ -34,7 +34,8 @@ class AppSettings {
       filenameTemplate: _string(json['filenameTemplate'], d.filenameTemplate, allowEmpty: false),
       collisionPolicy: CollisionPolicy.values.asNameMap()[json['collisionPolicy']] ?? d.collisionPolicy,
       autoStart: _bool(json['autoStart'], d.autoStart),
-      defaultQuality: qualityPresets.contains(json['defaultQuality']) ? json['defaultQuality'] as String : d.defaultQuality,
+      defaultQuality:
+          qualityPresets.contains(json['defaultQuality']) ? json['defaultQuality'] as String : d.defaultQuality,
       audioOnly: _bool(json['audioOnly'], d.audioOnly),
       maxConcurrentDownloads: _int(json['maxConcurrentDownloads'], d.maxConcurrentDownloads, 1, 10),
       connectionsPerDownload: _int(json['connectionsPerDownload'], d.connectionsPerDownload, 1, 16),

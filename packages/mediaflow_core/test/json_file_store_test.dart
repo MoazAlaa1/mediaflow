@@ -17,7 +17,9 @@ void main() {
   test('round-trips documents and keeps the last write', () async {
     final store = JsonFileStore(path);
     expect(await store.read(), isNull);
-    final writes = [for (var i = 0; i < 20; i++) store.write({'n': i})];
+    final writes = [
+      for (var i = 0; i < 20; i++) store.write({'n': i})
+    ];
     await Future.wait(writes);
     expect(await JsonFileStore(path).read(), {'n': 19});
     expect(File('$path.tmp').existsSync(), isFalse);

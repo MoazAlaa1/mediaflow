@@ -62,5 +62,4 @@ class TransferState {
 }
 
 /// Path of the part file holding segment [index] of [count] for [savePath].
-String segmentPath(String savePath, int index, int count) =>
-    count <= 1 ? '$savePath.part' : '$savePath.part$index';
+String segmentPath(String savePath, int index, int count) => count <= 1 ? '$savePath.part' : '$savePath.part$index';

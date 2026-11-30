@@ -13,8 +13,8 @@ void main() {
     });
 
     test('creates folders only from the template', () {
-      final path = renderFilename('{playlist}/{index} - {title}.{ext}',
-          {'playlist': 'Mix: 2024', 'index': 3, 'title': 'a/b\\c', 'ext': 'm4a'});
+      final path = renderFilename(
+          '{playlist}/{index} - {title}.{ext}', {'playlist': 'Mix: 2024', 'index': 3, 'title': 'a/b\\c', 'ext': 'm4a'});
       expect(p.split(path), ['Mix - 2024', '3 - a-b-c.m4a']);
     });
 

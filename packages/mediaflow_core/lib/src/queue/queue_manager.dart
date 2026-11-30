@@ -284,6 +284,8 @@ class QueueManager {
       ..bytesPerSecond = 0
       ..retryAt = null;
     if (error == null) {
+      // Streams of an earlier attempt that picked another format would otherwise be orphaned.
+      await _deleteTemporaryFiles(task);
       task
         ..status = TaskStatus.completed
         ..completedAt = DateTime.now()
@@ -317,7 +319,8 @@ class QueueManager {
       // Raised outside the engine (e.g. while resolving); waits for the network without using up retries.
       return _scheduleRetry(task, TaskStatus.waitingForNetwork, retryBackoff);
     }
-    if (failure is FatalDownloadException || failure is TransferStoppedException ||
+    if (failure is FatalDownloadException ||
+        failure is TransferStoppedException ||
         task.attempts >= _settings.autoRetryAttempts) {
       task.status = TaskStatus.failed;
       return;
@@ -363,10 +366,12 @@ class QueueManager {
     if (!_changes.isClosed) _changes.add(tasks);
   }
 
-  Future<void> _save() => _store
-      .write({'version': 1, 'tasks': [for (final task in _tasks) task.toJson()]})
-      // Part files stay the source of truth; the next change saves again.
-      .catchError((Object _) {});
+  Future<void> _save() => _store.write({
+        'version': 1,
+        'tasks': [for (final task in _tasks) task.toJson()]
+      })
+          // Part files stay the source of truth; the next change saves again.
+          .catchError((Object _) {});
 
   TransferConfig get _transferConfig => transferConfig.copyWith(
         connections: _settings.connectionsPerDownload,

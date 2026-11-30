@@ -16,6 +16,9 @@ class FakeMediaServer {
   bool supportRanges = true;
   String? etag;
 
+  /// Added to every successful response, e.g. content-type or content-disposition.
+  final headers = <String, String>{};
+
   /// When set, requests must carry `?token=<validToken>` or get 403.
   String? validToken;
 
@@ -64,6 +67,7 @@ class FakeMediaServer {
         return await response.close();
       }
       if (etag != null) response.headers.set('etag', etag!);
+      headers.forEach(response.headers.set);
       var start = 0, end = payload.length - 1;
       response.statusCode = 200;
       if (supportRanges) {
@@ -100,9 +104,11 @@ class FakeMediaServer {
       }
       for (var i = 0; i < body.length; i += 16 * 1024) {
         response.add(body.sublist(i, min(i + 16 * 1024, body.length)));
-        if (chunkDelay != null) {
+        // Read once: a test may clear it while an earlier response is still streaming.
+        final delay = chunkDelay;
+        if (delay != null) {
           await response.flush();
-          await Future<void>.delayed(chunkDelay!);
+          await Future<void>.delayed(delay);
         }
       }
       await response.close();
