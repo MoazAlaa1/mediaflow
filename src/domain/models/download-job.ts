@@ -59,6 +59,12 @@ export interface DownloadJob {
   startedAt: string | null
   completedAt: string | null
   outputPath: string | null
+  tempPath?: string | null
+  canResume?: boolean
+  retryCount?: number
+  checksum?: string | null
+  eventSeq?: number
   playlistId: string | null
   playlistIndex: number | null
 }
+

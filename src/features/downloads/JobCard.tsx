@@ -12,6 +12,7 @@ import {
   Film,
   Music,
   AlertTriangle,
+  Share2,
 } from 'lucide-react'
 import type { DownloadJob, DownloadStatus } from '@/domain/models/download-job'
 import { Badge } from '@/components/common/Badge'
@@ -19,6 +20,7 @@ import { ProgressBar } from '@/components/common/ProgressBar'
 import { formatBytes, formatDuration, formatEta, formatSpeed } from '@/utils/formatters'
 import { useDownloadStore } from '@/state/download-store'
 import { services } from '@/services/service-container'
+import { platformService } from '@/services/platform/platform-service'
 import { cn } from '@/utils/cn'
 
 export interface JobCardProps {
@@ -203,9 +205,23 @@ export const JobCard: React.FC<JobCardProps> = ({ job }) => {
           {isDownloading ? (
             <button
               onClick={() => pauseJob(job.id)}
-              className="p-2 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-slate-800 transition-colors light:hover:bg-slate-100"
-              title="Pause download"
-              aria-label="Pause download"
+              disabled={job.canResume === false}
+              className={cn(
+                'p-2 rounded-lg transition-colors',
+                job.canResume === false
+                  ? 'text-slate-600 cursor-not-allowed'
+                  : 'text-slate-400 hover:text-amber-400 hover:bg-slate-800 light:hover:bg-slate-100',
+              )}
+              title={
+                job.canResume === false
+                  ? 'Pause not supported by transport'
+                  : 'Pause download'
+              }
+              aria-label={
+                job.canResume === false
+                  ? 'Pause not supported by transport'
+                  : 'Pause download'
+              }
             >
               <Pause className="w-4 h-4" />
             </button>
@@ -213,12 +229,21 @@ export const JobCard: React.FC<JobCardProps> = ({ job }) => {
             <button
               onClick={() => resumeJob(job.id)}
               className="p-2 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition-colors light:hover:bg-slate-100"
-              title="Resume download"
-              aria-label="Resume download"
+              title={
+                isPaused && job.canResume === false
+                  ? 'Restart download from beginning (Server does not support Range resume)'
+                  : 'Resume download'
+              }
+              aria-label={
+                isPaused && job.canResume === false
+                  ? 'Restart download'
+                  : 'Resume download'
+              }
             >
               <Play className="w-4 h-4" />
             </button>
           ) : null}
+
 
           {/* Retry on fail / cancel */}
           {(isFailed || status === 'canceled') && (
@@ -234,14 +259,24 @@ export const JobCard: React.FC<JobCardProps> = ({ job }) => {
 
           {/* Open folder on completed */}
           {isCompleted && (
-            <button
-              onClick={handleOpenFolder}
-              className="p-2 rounded-lg text-slate-400 hover:text-cyan-400 hover:bg-slate-800 transition-colors light:hover:bg-slate-100"
-              title="Open destination folder"
-              aria-label="Open destination folder"
-            >
-              <FolderOpen className="w-4 h-4" />
-            </button>
+            <>
+              <button
+                onClick={handleOpenFolder}
+                className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-cyan-400 hover:bg-slate-800 transition-colors light:hover:bg-slate-100"
+                title="Open destination folder"
+                aria-label="Open destination folder"
+              >
+                <FolderOpen className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => platformService.shareMedia(metadata.title, job.outputPath || job.url)}
+                className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-cyan-400 hover:bg-slate-800 transition-colors light:hover:bg-slate-100"
+                title="Share media file"
+                aria-label="Share media file"
+              >
+                <Share2 className="w-4 h-4" />
+              </button>
+            </>
           )}
 
           {/* Cancel active */}

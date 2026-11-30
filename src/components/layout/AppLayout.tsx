@@ -3,6 +3,7 @@ import { Sidebar } from './Sidebar'
 import { TopToolbar } from './TopToolbar'
 import { Header } from './Header'
 import { MobileNav } from './MobileNav'
+import { WifiOff } from 'lucide-react'
 import { ToastContainer } from '@/components/common/ToastContainer'
 import { Modal } from '@/components/common/Modal'
 import { useUIStore } from '@/state/ui-store'
@@ -14,6 +15,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   const shortcutsModalOpen = useUIStore((state) => state.shortcutsModalOpen)
   const setShortcutsModalOpen = useUIStore((state) => state.setShortcutsModalOpen)
   const pauseAll = useDownloadStore((state) => state.pauseAll)
+  const isOnline = useDownloadStore((state) => state.isOnline)
 
   // Global keyboard shortcuts
   React.useEffect(() => {
@@ -54,6 +56,18 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         <div className="hidden md:block">
           <TopToolbar />
         </div>
+
+        {/* Offline Status Warning Banner */}
+        {!isOnline && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="bg-amber-500/90 text-slate-950 font-medium text-xs px-4 py-2 flex items-center justify-center gap-2 shadow-sm transition-all"
+          >
+            <WifiOff className="w-4 h-4 shrink-0" />
+            <span>You are currently working offline. Active transfers will pause and resume when connection is restored.</span>
+          </div>
+        )}
 
         {/* Scrollable View Container */}
         <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 pb-24 md:pb-8">

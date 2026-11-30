@@ -9,6 +9,6 @@ export interface FileSystemService {
   readonly isNative: boolean
   selectDirectory(initialPath?: string): Promise<string | null>
   getDefaultDownloadDir(): Promise<string>
-  checkStorageStats(): Promise<StorageStats>
+  checkStorageStats(targetPath?: string): Promise<StorageStats>
   openInFolder(path: string): Promise<boolean>
 }

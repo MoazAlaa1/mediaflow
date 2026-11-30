@@ -30,6 +30,9 @@ export interface DownloadOptions {
   embedMetadata: boolean
   audioOnly: boolean
   extractAudioBitrate?: number
+  perJobConnections?: number
+  bandwidthCapKbps?: number
+  skipPolicyRestriction?: boolean
 }
 
 export const DEFAULT_DOWNLOAD_OPTIONS: DownloadOptions = {
@@ -43,4 +46,6 @@ export const DEFAULT_DOWNLOAD_OPTIONS: DownloadOptions = {
   subtitlesLanguage: 'en',
   embedMetadata: true,
   audioOnly: false,
+  perJobConnections: 1,
+  bandwidthCapKbps: 0,
 }

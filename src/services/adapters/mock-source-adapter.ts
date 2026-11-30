@@ -1,6 +1,7 @@
 import type { MediaFormatOption, VideoMetadata } from '@/domain/models/download-job'
 import type { PlaylistItem } from '@/domain/models/playlist-job'
 import type { AnalysisResult, PlaylistAnalysisResult, SourceAdapter } from '../contracts/source-adapter'
+import type { ProviderCapabilities } from '@/domain/models/provider-capabilities'
 import { classifyMediaUrl } from '@/utils/url-validator'
 
 const STANDARD_FORMATS: MediaFormatOption[] = [
@@ -72,6 +73,16 @@ export class MockSourceAdapter implements SourceAdapter {
   public readonly name = 'Sample Media Source (Mock Engine)'
   public readonly id = 'mock-source-adapter'
   public readonly isMock = true
+  public readonly capabilities: ProviderCapabilities = {
+    canAnalyze: true,
+    canDownload: true,
+    canPauseResume: true,
+    supportsPlaylists: true,
+    requiresAuth: false,
+    supportedSchemes: ['http:', 'https:'],
+    supportedMediaTypes: ['any'],
+    complianceNotice: 'Mock demonstration adapter for development preview and testing.',
+  }
 
   public canHandle(url: string): boolean {
     const classification = classifyMediaUrl(url)

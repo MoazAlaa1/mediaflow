@@ -14,9 +14,14 @@ export const AnalyzeForm: React.FC<AnalyzeFormProps> = ({ onAnalyzed }) => {
   const [url, setUrl] = React.useState('')
   const [isAnalyzing, setIsAnalyzing] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
+  const abortControllerRef = React.useRef<AbortController | null>(null)
   const addToast = useUIStore((state) => state.addToast)
 
   const classification = React.useMemo(() => classifyMediaUrl(url), [url])
+  const identifiedAdapter = React.useMemo(() => {
+    if (!url) return null
+    return services.registry.findAdapterForUrl(url)
+  }, [url])
 
   const handlePaste = async () => {
     try {
@@ -48,6 +53,20 @@ export const AnalyzeForm: React.FC<AnalyzeFormProps> = ({ onAnalyzed }) => {
     }
   }
 
+  const handleCancelAnalysis = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
+      abortControllerRef.current = null
+      setIsAnalyzing(false)
+      addToast({
+        title: 'Analysis Canceled',
+        description: 'URL inspection was aborted',
+        type: 'info',
+        durationMs: 2000,
+      })
+    }
+  }
+
   const handleAnalyze = async (overrideUrl?: string) => {
     const targetUrl = (overrideUrl || url).trim()
     setErrorMessage(null)
@@ -58,20 +77,29 @@ export const AnalyzeForm: React.FC<AnalyzeFormProps> = ({ onAnalyzed }) => {
       return
     }
 
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
+    }
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+
     setIsAnalyzing(true)
 
     try {
       const adapter = services.registry.getAdapterForUrl(targetUrl)
-      const result = await adapter.analyze(targetUrl)
+      const result = await adapter.analyze(targetUrl, controller.signal)
 
       onAnalyzed(result, targetUrl)
       addToast({
         title: 'Analysis Complete',
-        description: `Successfully inspected ${result.isPlaylist ? 'playlist' : 'video'} stream`,
+        description: `Inspected ${result.isPlaylist ? 'playlist' : 'video'} with ${adapter.name}`,
         type: 'success',
         durationMs: 3000,
       })
     } catch (err: unknown) {
+      if (controller.signal.aborted) {
+        return
+      }
       const msg = err instanceof Error ? err.message : 'Failed to analyze media URL'
       setErrorMessage(msg)
       addToast({
@@ -80,7 +108,10 @@ export const AnalyzeForm: React.FC<AnalyzeFormProps> = ({ onAnalyzed }) => {
         type: 'error',
       })
     } finally {
-      setIsAnalyzing(false)
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null
+        setIsAnalyzing(false)
+      }
     }
   }
 
@@ -89,6 +120,7 @@ export const AnalyzeForm: React.FC<AnalyzeFormProps> = ({ onAnalyzed }) => {
     setErrorMessage(null)
     handleAnalyze(sampleUrl)
   }
+
 
   return (
     <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 sm:p-7 shadow-lg backdrop-blur-sm light:bg-white light:border-slate-200">
@@ -103,7 +135,11 @@ export const AnalyzeForm: React.FC<AnalyzeFormProps> = ({ onAnalyzed }) => {
           </div>
 
           <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-800/40 text-[10px] text-cyan-400 font-mono">
-            <span>Dev Mode: Mock Adapter Active</span>
+            <span>
+              {identifiedAdapter
+                ? `${identifiedAdapter.name} (${identifiedAdapter.capabilities.canDownload ? 'Active Engine' : 'Metadata Only'})`
+                : 'Multi-Provider Engine Ready'}
+            </span>
           </div>
         </div>
 
@@ -113,7 +149,7 @@ export const AnalyzeForm: React.FC<AnalyzeFormProps> = ({ onAnalyzed }) => {
             <Link2 className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="url"
-              placeholder="Paste YouTube video or playlist URL (e.g. https://www.youtube.com/watch?v=...)"
+              placeholder="Paste YouTube video/playlist, manifest, or direct media URL..."
               value={url}
               onChange={(e) => {
                 setUrl(e.target.value)
@@ -136,15 +172,26 @@ export const AnalyzeForm: React.FC<AnalyzeFormProps> = ({ onAnalyzed }) => {
             </button>
           </div>
 
-          <Button
-            size="lg"
-            isLoading={isAnalyzing}
-            onClick={() => handleAnalyze()}
-            leftIcon={<Search className="w-4 h-4" />}
-            className="sm:w-36 font-semibold"
-          >
-            Analyze URL
-          </Button>
+          {isAnalyzing ? (
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={handleCancelAnalysis}
+              className="sm:w-28 font-medium text-rose-400 border-rose-800/60 hover:bg-rose-950/40"
+            >
+              Cancel
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              isLoading={isAnalyzing}
+              onClick={() => handleAnalyze()}
+              leftIcon={<Search className="w-4 h-4" />}
+              className="sm:w-36 font-semibold"
+            >
+              Analyze URL
+            </Button>
+          )}
         </div>
 
         {/* Classification Indicator & Presets */}

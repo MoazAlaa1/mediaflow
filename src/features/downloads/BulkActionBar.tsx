@@ -13,6 +13,8 @@ export const BulkActionBar: React.FC = () => {
   const activeCount = jobs.filter((j) => j.status === 'downloading').length
   const pausedCount = jobs.filter((j) => j.status === 'paused' || j.status === 'queued').length
   const completedCount = jobs.filter((j) => j.status === 'completed' || j.status === 'canceled').length
+  const failedCount = jobs.filter((j) => j.status === 'failed').length
+  const retryAllFailed = useDownloadStore((state) => state.retryAllFailed)
 
   if (jobs.length === 0) return null
 
@@ -24,9 +26,24 @@ export const BulkActionBar: React.FC = () => {
         {activeCount > 0 && (
           <span className="text-cyan-400 font-medium">({activeCount} running)</span>
         )}
+        {failedCount > 0 && (
+          <span className="text-rose-400 font-medium">({failedCount} failed)</span>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {failedCount > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={retryAllFailed}
+            leftIcon={<Play className="w-3.5 h-3.5 text-rose-400" />}
+            className="text-rose-400 border-rose-800/60 hover:bg-rose-950/30"
+          >
+            Retry Failed ({failedCount})
+          </Button>
+        )}
+
         <Button
           variant="outline"
           size="sm"

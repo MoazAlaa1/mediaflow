@@ -52,12 +52,23 @@ export function classifyMediaUrl(rawInput: string): UrlClassification {
     }
   }
 
-  // Prepend https:// if user omitted scheme
+  // Prepend https:// if user omitted scheme completely (no scheme present)
   let parsedUrl: URL
   try {
-    const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
+    const withScheme = hasScheme ? trimmed : `https://${trimmed}`
     parsedUrl = new URL(withScheme)
   } catch {
+    return {
+      isValid: false,
+      normalizedUrl: trimmed,
+      provider: 'generic',
+      isPlaylist: false,
+    }
+  }
+
+  // Strictly enforce http: or https: protocol
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
     return {
       isValid: false,
       normalizedUrl: trimmed,

@@ -84,7 +84,10 @@ const MediaConfigContent: React.FC<MediaConfigContentProps> = ({
     }
   }
 
-  const handleStartDownload = async () => {
+  const [isPolicySkipped, setIsPolicySkipped] = React.useState(false)
+
+  const handleStartDownload = async (forceSkip?: boolean) => {
+    const shouldSkipPolicy = forceSkip ?? isPolicySkipped
     const options: DownloadOptions = {
       ...DEFAULT_DOWNLOAD_OPTIONS,
       format,
@@ -93,6 +96,7 @@ const MediaConfigContent: React.FC<MediaConfigContentProps> = ({
       outputFolder,
       embedSubtitles,
       audioOnly,
+      skipPolicyRestriction: shouldSkipPolicy,
     }
 
     if (isPlaylist) {
@@ -158,6 +162,14 @@ const MediaConfigContent: React.FC<MediaConfigContentProps> = ({
     setActiveTab('downloads')
   }
 
+  const adapter = React.useMemo(() => {
+    return services.registry.findAdapterForUrl(rawUrl)
+  }, [rawUrl])
+
+  const canDownload = adapter?.capabilities.canDownload ?? true
+  const complianceNotice = adapter?.capabilities.complianceNotice
+  const canActuallyDownload = canDownload || isPolicySkipped
+
   return (
     <Modal
       isOpen={isOpen}
@@ -173,23 +185,78 @@ const MediaConfigContent: React.FC<MediaConfigContentProps> = ({
           <Button
             variant="primary"
             leftIcon={<Download className="w-4 h-4" />}
-            onClick={handleStartDownload}
+            onClick={() => {
+              if (!canDownload && !isPolicySkipped) {
+                setIsPolicySkipped(true)
+                handleStartDownload(true)
+              } else {
+                handleStartDownload()
+              }
+            }}
           >
-            {isPlaylist
-              ? `Download Playlist (${analysisResult.itemCount} items)`
-              : 'Start Download'}
+            {!canActuallyDownload
+              ? isPlaylist
+                ? `Skip Notice & Download Playlist (${analysisResult.itemCount} items)`
+                : 'Skip Notice & Download'
+              : isPlaylist
+                ? `Download Playlist (${analysisResult.itemCount} items)`
+                : 'Start Download'}
           </Button>
         </>
       }
     >
       <div className="space-y-5">
-        {/* Development Mock Warning Banner */}
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-cyan-950/40 border border-cyan-800/40 text-xs text-cyan-300 light:bg-cyan-50 light:border-cyan-200 light:text-cyan-800">
-          <Info className="w-4 h-4 shrink-0 text-cyan-400" />
-          <span>
-            <strong>Phase 1 Preview:</strong> Showing sample data for UI validation. No actual network media extraction occurs in preview mode.
-          </span>
-        </div>
+        {/* Compliance or Status Notice */}
+        {!canDownload && !isPolicySkipped ? (
+          <div className="flex flex-col gap-2.5 p-3.5 rounded-xl bg-amber-950/40 border border-amber-800/60 text-xs text-amber-300 light:bg-amber-50 light:border-amber-200 light:text-amber-800">
+            <div className="flex items-start gap-2.5">
+              <Info className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+              <div>
+                <strong className="font-semibold block mb-0.5 text-amber-200 light:text-amber-900">
+                  Platform Policy Notice
+                </strong>
+                <span className="leading-relaxed">
+                  {complianceNotice ||
+                    'Direct unauthorized downloading of arbitrary YouTube video and playlist streams is restricted by YouTube Terms of Service and platform access controls. MediaFlow strictly does not bypass platform restrictions, ciphers, or DRM. Authorized access is restricted to user-owned content via official YouTube Studio / Google Takeout creator exports or official OAuth developer APIs.'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2.5 border-t border-amber-800/40 mt-1">
+              <span className="text-[11px] text-amber-400/80 font-medium">
+                Authorized Creator / Direct Mode Override
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsPolicySkipped(true)}
+                className="text-xs bg-amber-900/50 border-amber-700/80 hover:bg-amber-800/80 text-amber-100 font-semibold"
+              >
+                Skip Notice & Enable Download
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-800/50 text-xs text-emerald-300 light:bg-emerald-50 light:border-emerald-200 light:text-emerald-800">
+            <div className="flex items-center gap-2">
+              <Check className="w-4 h-4 shrink-0 text-emerald-400" />
+              <span>
+                <strong>{isPolicySkipped ? 'Policy Skipped (Direct Stream Active):' : 'Verified Media Source:'}</strong> Ready to start media transfer with high-speed range-resume support.
+              </span>
+            </div>
+            {isPolicySkipped && (
+              <button
+                type="button"
+                onClick={() => setIsPolicySkipped(false)}
+                className="text-[11px] underline text-emerald-400/80 hover:text-emerald-300"
+              >
+                Restore restriction
+              </button>
+            )}
+          </div>
+        )}
+
 
         {/* Media Preview Card */}
         <div className="flex flex-col sm:flex-row gap-4 p-4 rounded-xl bg-slate-950/60 border border-slate-800 light:bg-slate-50 light:border-slate-200">
@@ -398,9 +465,15 @@ const MediaConfigContent: React.FC<MediaConfigContentProps> = ({
             </span>
           </label>
           <div className="flex items-center gap-2">
-            <div className="flex-1 flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-950/70 border border-slate-800 text-xs font-mono text-slate-300 truncate light:bg-slate-50 light:border-slate-300 light:text-slate-800">
-              <Folder className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span className="truncate">{outputFolder}</span>
+            <div className="flex-1 relative flex items-center">
+              <Folder className="w-4 h-4 text-cyan-400 shrink-0 absolute left-3 pointer-events-none" />
+              <input
+                type="text"
+                value={outputFolder}
+                onChange={(e) => setOutputFolder(e.target.value)}
+                placeholder="Downloads/Media"
+                className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-950/70 border border-slate-800 text-xs font-mono text-slate-200 focus:outline-none focus:border-cyan-500 light:bg-slate-50 light:border-slate-300 light:text-slate-800"
+              />
             </div>
             <Button
               variant="outline"

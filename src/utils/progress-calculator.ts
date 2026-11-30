@@ -66,18 +66,27 @@ export function calculatePlaylistProgress(items: PlaylistItem[]): PlaylistProgre
     }
   }
 
-  const itemsPercentage = Math.round((completedItemsCount / totalItemsCount) * 100)
-  const averageItemPercentage = Math.round(totalPercentSum / totalItemsCount)
+  let itemsPercentage = Math.round((completedItemsCount / totalItemsCount) * 100)
+  let averageItemPercentage = Math.round(totalPercentSum / totalItemsCount)
 
   // Weighted byte percentage is only mathematically meaningful if we have size info
   let weightedBytePercentage: number | null = null
   let aggregateEtaSeconds: number | null = null
 
   if (totalBytesSum > 0) {
-    weightedBytePercentage = Math.min(100, Math.round((downloadedBytes / totalBytesSum) * 100))
+    weightedBytePercentage = Math.round((downloadedBytes / totalBytesSum) * 100)
     const remainingBytes = Math.max(0, totalBytesSum - downloadedBytes)
     if (aggregateSpeedBytesPerSec > 0 && remainingBytes > 0) {
       aggregateEtaSeconds = Math.round(remainingBytes / aggregateSpeedBytesPerSec)
+    }
+  }
+
+  // Strict compliance: Never report 100% until all required items have completed successfully
+  if (completedItemsCount < totalItemsCount) {
+    itemsPercentage = Math.min(99, itemsPercentage)
+    averageItemPercentage = Math.min(99, averageItemPercentage)
+    if (weightedBytePercentage !== null) {
+      weightedBytePercentage = Math.min(99, weightedBytePercentage)
     }
   }
 

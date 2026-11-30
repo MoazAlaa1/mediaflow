@@ -49,9 +49,26 @@ export const useUIStore = create<UIState>((set) => ({
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     const duration = toast.durationMs ?? 4000
 
-    set((state) => ({
-      toasts: [...state.toasts, { ...toast, id }],
-    }))
+    set((state) => {
+      // 1. Prevent duplicate toast spam with identical title and description
+      const isDuplicate = state.toasts.some(
+        (t) => t.title === toast.title && t.description === toast.description,
+      )
+      if (isDuplicate) {
+        return state
+      }
+
+      // 2. Cap maximum concurrent visible toasts to 4 to prevent UI flooding
+      const MAX_TOASTS = 4
+      const existingToasts =
+        state.toasts.length >= MAX_TOASTS
+          ? state.toasts.slice(state.toasts.length - MAX_TOASTS + 1)
+          : state.toasts
+
+      return {
+        toasts: [...existingToasts, { ...toast, id }],
+      }
+    })
 
     if (duration > 0) {
       setTimeout(() => {

@@ -8,6 +8,7 @@ import {
   X,
   Gauge,
   Hourglass,
+  RotateCcw,
 } from 'lucide-react'
 import type { PlaylistJob } from '@/domain/models/playlist-job'
 import { Badge } from '@/components/common/Badge'
@@ -23,22 +24,21 @@ export interface PlaylistCardProps {
 
 export const PlaylistCard: React.FC<PlaylistCardProps> = ({ playlist }) => {
   const [isExpanded, setIsExpanded] = React.useState(true)
-  const pauseJob = useDownloadStore((state) => state.pauseJob)
   const resumeJob = useDownloadStore((state) => state.resumeJob)
   const cancelJob = useDownloadStore((state) => state.cancelJob)
+  const stopPlaylist = useDownloadStore((state) => state.stopPlaylist)
+  const retryFailedPlaylistItems = useDownloadStore((state) => state.retryFailedPlaylistItems)
 
   const metrics = calculatePlaylistProgress(playlist.items)
 
   const isDownloading = playlist.items.some((it) => it.status === 'downloading')
+  const hasFailedItems = playlist.items.some((it) => it.status === 'failed')
   const isAllCompleted = metrics.completedItemsCount === metrics.totalItemsCount && metrics.totalItemsCount > 0
 
   const handlePauseAllItems = () => {
-    for (const it of playlist.items) {
-      if (it.status === 'downloading') {
-        pauseJob(it.jobId)
-      }
-    }
+    stopPlaylist(playlist.id)
   }
+
 
   const handleResumeAllItems = () => {
     for (const it of playlist.items) {
@@ -99,6 +99,17 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({ playlist }) => {
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>Resume</span>
+              </button>
+            )}
+
+            {hasFailedItems && (
+              <button
+                onClick={() => retryFailedPlaylistItems(playlist.id)}
+                className="px-2.5 py-1.5 rounded-lg border border-rose-800/60 bg-rose-950/40 text-xs font-medium text-rose-300 hover:bg-rose-900/50 transition-colors flex items-center gap-1.5 light:bg-rose-50 light:border-rose-300 light:text-rose-700"
+                title="Retry failed items in playlist"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Retry Failed</span>
               </button>
             )}
 

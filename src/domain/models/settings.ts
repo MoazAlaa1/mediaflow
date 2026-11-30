@@ -129,3 +129,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     useMockAdapterInDev: true,
   },
 }
+
+export const DEFAULT_SETTINGS = DEFAULT_APP_SETTINGS
+
