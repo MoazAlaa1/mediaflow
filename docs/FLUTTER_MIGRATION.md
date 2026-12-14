@@ -23,6 +23,9 @@ Every download must survive network drops, app crashes, expired stream links and
 2. [x] Core: task model, resumable segmented engine, JSON task store, tests (local HTTP server with drops, 200-fallback, expiry refresh, validator change).
 3. [x] Core: queue manager (concurrency, fair playlist scheduling, auto-retry, crash recovery, network wait), settings, filename template/sanitizer, URL classifier; tests.
 4. [x] Core: YouTube resolver (video/shorts/playlist, formats, URL refresh), generic HTTP adapter, ffmpeg merge service; tests.
-5. [ ] Flutter app: Riverpod state, Material 3 theme (light/dark), responsive shell (sidebar desktop / bottom nav mobile), pages: Home/Analyze, Downloads, Completed, Settings, About.
-6. [ ] Platform: connectivity-triggered resume, notifications, Android foreground service, folder picker, open file/folder; GitHub Actions builds (Windows, Android, Linux, macOS, iOS unsigned).
-7. [ ] Remove React/Tauri/Vite, rewrite README and docs.
+5. [x] Flutter app: Riverpod state, Material 3 theme (light/dark), responsive shell (sidebar desktop / bottom nav mobile), pages: Home/Analyze, Downloads, Completed, Settings, About.
+6. [x] Platform: connectivity-triggered resume, notifications, Android foreground service, folder picker, open file/folder; GitHub Actions builds (Windows, Android, Linux, macOS, iOS unsigned).
+7. [x] Remove React/Tauri/Vite, rewrite README and docs.
+
+## Status
+Steps 5–7 were written without a local Flutter SDK; the first `flutter analyze`/build happens in GitHub Actions. Expect a round of compile fixes after the first CI run.

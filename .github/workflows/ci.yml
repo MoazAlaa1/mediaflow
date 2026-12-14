@@ -2,74 +2,150 @@ name: MediaFlow CI
 
 on:
   push:
-    branches: [main]
   pull_request:
-    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  lint-and-typecheck:
-    name: Code Quality & Type Check
+  core:
+    name: Core (Dart)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/mediaflow_core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart pub get
+      - run: dart analyze --fatal-infos
+      - run: dart test
+
+  app:
+    name: App (analyze and test)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js v20
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
-          node-version: 20
-          cache: 'npm'
+          channel: stable
+          cache: true
+      - name: Generate platform folders
+        run: flutter create --org com.mediaflow --project-name mediaflow --platforms=android,ios,macos,windows,linux .
+      - name: Patch platform configuration
+        run: dart tool/patch_platforms.dart
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
 
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Run Linter (oxlint)
-        run: npm run lint
-
-      - name: Run TypeScript Verification
-        run: npx tsc -b
-
-  test-and-benchmark:
-    name: Automated Tests & Benchmark Validation
-    runs-on: ubuntu-latest
+  build:
+    name: Build ${{ matrix.name }}
+    needs: app
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+          - name: linux
+            os: ubuntu-latest
+          - name: macos
+            os: macos-latest
+          - name: android
+            os: ubuntu-latest
+          - name: ios
+            os: macos-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js v20
-        uses: actions/setup-node@v4
+      - name: Install Linux build dependencies
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libnotify-dev
+
+      - name: Set up Java
+        if: matrix.name == 'android'
+        uses: actions/setup-java@v4
         with:
-          node-version: 20
-          cache: 'npm'
+          distribution: temurin
+          java-version: '17'
 
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Execute Vitest Suite (86 tests across 16 test files)
-        run: npm test
-
-  build-production-bundle:
-    name: Build Web Production Artifact
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js v20
-        uses: actions/setup-node@v4
+      - uses: subosito/flutter-action@v2
         with:
-          node-version: 20
-          cache: 'npm'
+          channel: stable
+          cache: true
 
-      - name: Install Dependencies
-        run: npm ci
+      - name: Generate platform folders
+        run: flutter create --org com.mediaflow --project-name mediaflow --platforms=android,ios,macos,windows,linux .
+      - name: Patch platform configuration
+        run: dart tool/patch_platforms.dart
+      - run: flutter pub get
 
-      - name: Build Vite Production Bundle
-        run: npm run build
+      - name: Build Windows
+        if: matrix.name == 'windows'
+        run: flutter build windows --release
+      - name: Build Linux
+        if: matrix.name == 'linux'
+        run: flutter build linux --release
+      - name: Build macOS
+        if: matrix.name == 'macos'
+        run: flutter build macos --release
+      - name: Build Android
+        if: matrix.name == 'android'
+        run: flutter build apk --release --split-per-abi
+      - name: Build iOS
+        if: matrix.name == 'ios'
+        run: flutter build ios --release --no-codesign
 
-      - name: Upload Build Artifacts
+      - name: Package macOS app
+        if: matrix.name == 'macos'
+        shell: bash
+        run: |
+          mkdir -p dist
+          for app in build/macos/Build/Products/Release/*.app; do
+            ditto -c -k --sequesterRsrc --keepParent "$app" "dist/$(basename "$app").zip"
+          done
+      - name: Package iOS ipa
+        if: matrix.name == 'ios'
+        shell: bash
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/ios/iphoneos/Runner.app dist/Payload/
+          (cd dist && zip -qry MediaFlow-unsigned.ipa Payload && rm -rf Payload)
+
+      - name: Upload Windows build
+        if: matrix.name == 'windows'
         uses: actions/upload-artifact@v4
         with:
-          name: dist-bundle
-          path: dist/
-          retention-days: 7
+          name: mediaflow-windows
+          path: build/windows/x64/runner/Release
+      - name: Upload Linux build
+        if: matrix.name == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mediaflow-linux
+          path: build/linux/x64/release/bundle
+      - name: Upload macOS build
+        if: matrix.name == 'macos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mediaflow-macos
+          path: dist/*.zip
+      - name: Upload Android build
+        if: matrix.name == 'android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mediaflow-android
+          path: build/app/outputs/flutter-apk/*.apk
+      - name: Upload iOS build
+        if: matrix.name == 'ios'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mediaflow-ios
+          path: dist/MediaFlow-unsigned.ipa
