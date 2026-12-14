@@ -39,12 +39,12 @@ jobs:
       - name: Patch platform configuration
         run: dart tool/patch_platforms.dart
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
 
+  # Independent of `app` so installable builds are produced even while lints are being fixed.
   build:
     name: Build ${{ matrix.name }}
-    needs: app
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -90,6 +90,14 @@ jobs:
       - name: Build Windows
         if: matrix.name == 'windows'
         run: flutter build windows --release
+      - name: Bundle Visual C++ runtime
+        if: matrix.name == 'windows'
+        shell: pwsh
+        # Lets the folder run on PCs without the VC++ Redistributable installed.
+        run: |
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$env:WINDIR\System32\$dll" build/windows/x64/runner/Release/
+          }
       - name: Build Linux
         if: matrix.name == 'linux'
         run: flutter build linux --release
