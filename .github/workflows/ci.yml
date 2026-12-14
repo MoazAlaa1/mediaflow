@@ -38,9 +38,20 @@ jobs:
         run: flutter create --org com.mediaflow --project-name mediaflow --platforms=android,ios,macos,windows,linux .
       - name: Patch platform configuration
         run: dart tool/patch_platforms.dart
-      - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter test
+      - name: Analyze and test
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter pub get 2>&1 | tee -a app.log
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee -a app.log
+          flutter test 2>&1 | tee -a app.log
+      # Annotations are readable through the public API, unlike raw logs.
+      - name: Report errors
+        if: failure()
+        shell: bash
+        run: |
+          msg=$(grep -iE "error|exception|failed" app.log | head -80 | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::error title=App analyze/test::${msg:-no matching lines}"
 
   # Independent of `app` so installable builds are produced even while lints are being fixed.
   build:
@@ -85,11 +96,25 @@ jobs:
         run: flutter create --org com.mediaflow --project-name mediaflow --platforms=android,ios,macos,windows,linux .
       - name: Patch platform configuration
         run: dart tool/patch_platforms.dart
-      - run: flutter pub get
-
-      - name: Build Windows
-        if: matrix.name == 'windows'
-        run: flutter build windows --release
+      - name: Build ${{ matrix.name }}
+        shell: bash
+        run: |
+          set -o pipefail
+          case "${{ matrix.name }}" in
+            windows) target="windows" ;;
+            linux) target="linux" ;;
+            macos) target="macos" ;;
+            android) target="apk --split-per-abi" ;;
+            ios) target="ios --no-codesign" ;;
+          esac
+          flutter pub get 2>&1 | tee -a build.log
+          flutter build $target --release 2>&1 | tee -a build.log
+      - name: Report errors
+        if: failure()
+        shell: bash
+        run: |
+          msg=$(grep -iE "error|exception|failed" build.log | head -80 | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::error title=Build ${{ matrix.name }}::${msg:-no matching lines}"
       - name: Bundle Visual C++ runtime
         if: matrix.name == 'windows'
         shell: pwsh
@@ -98,18 +123,6 @@ jobs:
           foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
             Copy-Item "$env:WINDIR\System32\$dll" build/windows/x64/runner/Release/
           }
-      - name: Build Linux
-        if: matrix.name == 'linux'
-        run: flutter build linux --release
-      - name: Build macOS
-        if: matrix.name == 'macos'
-        run: flutter build macos --release
-      - name: Build Android
-        if: matrix.name == 'android'
-        run: flutter build apk --release --split-per-abi
-      - name: Build iOS
-        if: matrix.name == 'ios'
-        run: flutter build ios --release --no-codesign
 
       - name: Package macOS app
         if: matrix.name == 'macos'
