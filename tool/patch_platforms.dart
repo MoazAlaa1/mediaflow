@@ -71,12 +71,20 @@ String _patchManifest(String xml) {
   return xml;
 }
 
-// Raises minSdk to at least 23 while keeping Flutter's default when it is higher.
+// Raises minSdk to at least 23 while keeping Flutter's default when it is higher, and enables
+// core library desugaring, which flutter_local_notifications requires.
 String _patchGradle(String gradle, {required bool kts}) {
   final value = kts ? 'maxOf(flutter.minSdkVersion, 23)' : 'Math.max(flutter.minSdkVersion, 23)';
-  return gradle
+  gradle = gradle
       .replaceAll(RegExp(r'minSdk\s*=\s*flutter\.minSdkVersion\b'), 'minSdk = $value')
       .replaceAll(RegExp(r'minSdkVersion\s+flutter\.minSdkVersion\b'), 'minSdkVersion $value');
+  if (gradle.contains('desugar_jdk_libs')) return gradle;
+  final enable = kts ? 'isCoreLibraryDesugaringEnabled = true' : 'coreLibraryDesugaringEnabled true';
+  final library = kts
+      ? 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+      : "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'";
+  return '${gradle.replaceFirst(RegExp(r'compileOptions\s*\{'), 'compileOptions {\n        $enable')}'
+      '\ndependencies {\n    $library\n}\n';
 }
 
 String _addPlistKey(String plist, String key, String valueXml) {
