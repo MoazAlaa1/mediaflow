@@ -121,7 +121,7 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          msg=$(grep -iE "error|exception|failed" build.log | head -80 | sed ':a;N;$!ba;s/\n/%0A/g')
+          msg=$( (grep -iE "error|exception|failed" build.log; grep -A25 "What went wrong" build.log) | head -120 | sed ':a;N;$!ba;s/\n/%0A/g')
           echo "::error title=Build ${{ matrix.name }}::${msg:-no matching lines}"
       - name: Bundle Visual C++ runtime
         if: matrix.name == 'windows'
