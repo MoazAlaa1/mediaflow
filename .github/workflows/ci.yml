@@ -37,7 +37,11 @@ jobs:
       - name: Generate platform folders
         run: flutter create --org com.mediaflow --project-name mediaflow --platforms=android,ios,macos,windows,linux .
       - name: Patch platform configuration
-        run: dart tool/patch_platforms.dart
+        shell: bash
+        # flutter create also adds a counter-app test that does not apply here.
+        run: |
+          rm -f test/widget_test.dart
+          dart tool/patch_platforms.dart
       - name: Analyze and test
         shell: bash
         run: |
@@ -95,7 +99,11 @@ jobs:
       - name: Generate platform folders
         run: flutter create --org com.mediaflow --project-name mediaflow --platforms=android,ios,macos,windows,linux .
       - name: Patch platform configuration
-        run: dart tool/patch_platforms.dart
+        shell: bash
+        # flutter create also adds a counter-app test that does not apply here.
+        run: |
+          rm -f test/widget_test.dart
+          dart tool/patch_platforms.dart
       - name: Build ${{ matrix.name }}
         shell: bash
         run: |
